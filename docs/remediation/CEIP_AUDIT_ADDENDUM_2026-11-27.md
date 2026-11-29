@@ -28,6 +28,14 @@ or buyer evidence.
 - Correction scope: non-sample uploads are no longer mislabeled `Jurisdiction: Ontario`/`ON-FEEDER-1` (IESO-format detection keeps honest Ontario attribution; all other uploads read `Jurisdiction not specified — verify before external use`); repeated per-row `timezone_ambiguous` parser warnings aggregate into one counted summary line.
 - Historical binding `7d2c549de8eafa8e456526b2cbe5fa94e95fda13` / run `45996032177` retained as the prior receipt.
 
+## Wave-1 review-hardening rebind — 2026-11-29
+
+- Bound source: `b81c4df622c669b0d6d5040c2725317fc5df2243` on `codex/product-value-spine-2026-11-27` (`fix(product-value): harden review findings on warnings, identity, unspecified handling`).
+- Exact-head CI run: [46255367952](https://github.com/sanjabh11/canada-energy-dashboard/actions/runs/46255367952); `lint-typecheck`, `test`, `build-and-smoke`, and `evidence-binding` all concluded `success` (self-binding head exemption; all other descendants evidence-only).
+- CI evidence artifact: `15308417448`, digest `sha256:944b5f3b0975a24af2fe2825944747620d55886b4d38580dbdecd72ace1b0ac2`. Coverage artifact: `15306934541`, digest `sha256:6e82aa0aaee44bbeebd7c20132e9526d9c299d05e620fcbd9752d6bd17c5a32c`.
+- Hardening scope (adversarial review follow-up): the counted `timezone_ambiguous` summary is now emitted before parser early returns so rejected local-clock uploads retain the warning; the unspecified-jurisdiction literal is centralized in `UNSPECIFIED_UTILITY_JURISDICTION` as the single source of truth; unspecified jurisdiction no longer silently inherits Alberta-shaped defaults in live-data entry points (weather zone, green-button geography, market context, starter snapshots) and telemetry jurisdiction is narrowed to verified values at the type level; regression tests lock error-path warning retention, `UNSPECIFIED-FEEDER-1`/`ON-FEEDER-1` attribution, and every sanitizer rewrite including the benchmark-appendix identity.
+- Historical binding `6f8cd66571eb199ad589c9959722eb808f46e7ea` / run `46245153904` retained as the prior receipt.
+
 ### Historical receipts retained
 
 - Code commit `5f26fa9cc1d877cfb19be900be8aaa4e55fc9b47` / run

@@ -2,10 +2,10 @@
 
 ## Authoritative update — 2026-11-27 (Product-Value Sprint)
 
-**bound HEAD `6f8cd66571eb199ad589c9959722eb808f46e7ea` — CI run
-> `46245153904`**
+**bound HEAD `b81c4df622c669b0d6d5040c2725317fc5df2243` — CI run
+> `46255367952`**
 
-The source correction is verified by exact-head run `45996032177`: `lint-typecheck`, `test`, and `build-and-smoke` concluded `success`; `evidence-binding` is the designed stale-document failure pending this docs-only rebind. GitHub artifact `15196807837` has digest `sha256:bad759475d931772a417185ab09c0a1f4624986b094b9c17f12c113061f73c95`; the coverage artifact is `15195708073` with digest `sha256:5eb38fc7e091446156e51ffd2724c87b24f540a3b51e5288b5b23dbbe51f2b4c`. The run completed the build, all configured browser/a11y/manual-assist steps, completeness check and artifact upload. The earlier code run `45984013531`, docs inventory correction `45988106846`, and corrective-copy failure `45995260412` remain retained as historical receipts. These results establish repository/CI proof only; replacement-project staging, owner approvals, manual WCAG, deployed performance and buyer validation remain STOP. The dirty local overlay is not part of this CI receipt.
+The review-hardening correction is verified by exact-head run `46255367952`: `lint-typecheck`, `test`, `build-and-smoke`, and `evidence-binding` all concluded `success` (evidence-binding passes under the self-binding head exemption because every descendant of the prior bound source is evidence-only). GitHub artifact `15308417448` has digest `sha256:944b5f3b0975a24af2fe2825944747620d55886b4d38580dbdecd72ace1b0ac2`; the coverage artifact is `15306934541` with digest `sha256:6e82aa0aaee44bbeebd7c20132e9526d9c299d05e620fcbd9752d6bd17c5a32c`. The run completed the build, all configured browser/a11y/manual-assist steps, completeness check and artifact upload. The prior binding `6f8cd66571eb199ad589c9959722eb808f46e7ea` / run `46245153904`, the earlier code run `45984013531`, docs inventory correction `45988106846`, and corrective-copy failure `45995260412` remain retained as historical receipts. These results establish repository/CI proof only; replacement-project staging, owner approvals, manual WCAG, deployed performance and buyer validation remain STOP. The dirty local overlay is not part of this CI receipt.
 
 ## 3C execution brief
 

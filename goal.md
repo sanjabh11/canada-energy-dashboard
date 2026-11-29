@@ -6,19 +6,21 @@
 
 **Sprint branch:** `codex/product-value-spine-2026-11-27`
 
-**bound HEAD `6f8cd66571eb199ad589c9959722eb808f46e7ea` — CI run
-> `46245153904`**
+**bound HEAD `b81c4df622c669b0d6d5040c2725317fc5df2243` — CI run
+> `46255367952`**
 
 **Proof layer:** local implementation plus exact-head CI verification of the
-three source jobs. `lint-typecheck`, `test`, and `build-and-smoke` concluded
-`success`; `evidence-binding` is the expected pre-rebind staleness failure
-because these documents still named the prior receipt when this source run
-executed. CI evidence artifact `15196807837` has digest
-`sha256:bad759475d931772a417185ab09c0a1f4624986b094b9c17f12c113061f73c95`;
-coverage artifact `15195708073` has digest
-`sha256:5eb38fc7e091446156e51ffd2724c87b24f540a3b51e5288b5b23dbbe51f2b4c`.
-The docs-only rebind is the next receipt; hosted, owner-approved, and
-buyer-validated evidence remain unclaimed.
+three source jobs. `lint-typecheck`, `test`, `build-and-smoke`, and
+`evidence-binding` all concluded `success` on run `46255367952` (the
+evidence-binding job passes under the self-binding head exemption because
+every descendant of the prior bound source is evidence-only). CI evidence
+artifact `15308417448` has digest
+`sha256:944b5f3b0975a24af2fe2825944747620d55886b4d38580dbdecd72ace1b0ac2`;
+coverage artifact `15306934541` has digest
+`sha256:6e82aa0aaee44bbeebd7c20132e9526d9c299d05e620fcbd9752d6bd17c5a32c`.
+The prior binding `6f8cd66571eb199ad589c9959722eb808f46e7ea` / run
+`46245153904` is retained as a historical receipt; hosted, owner-approved,
+and buyer-validated evidence remain unclaimed.
 
 **Excluded local artifacts:** `.fastembed_cache/`, `data.sql`, `roles.sql`, and
 `schema.sql` remain untracked by design. The checkpoint includes the tracked
