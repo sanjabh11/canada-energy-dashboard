@@ -300,6 +300,7 @@ export function parseUtilityHistoricalLoadCsv(
     columns: string[];
     seriesKey: string;
   }> = [];
+  let timezoneAmbiguousRowCount = 0;
 
   for (let index = 1; index < lines.length; index += 1) {
     const columns = splitCsvLine(lines[index]);
@@ -329,9 +330,10 @@ export function parseUtilityHistoricalLoadCsv(
           `Row ${index + 1} skipped: ${sourceUnit} timestamps must include an explicit timezone in strict mode.`,
         );
       } else {
-        warnings.push(
-          `Row ${index + 1}: timezone_ambiguous ${sourceUnit} timestamp; confirm the source timezone before interpreting demand.`,
-        );
+        // Counted here and emitted once after the loop: one warning line per
+        // naive-clock row would flood buyer-facing exports (a 30-day 15-minute
+        // interval CSV is ~2,880 rows) without adding information.
+        timezoneAmbiguousRowCount += 1;
       }
     }
 
@@ -420,6 +422,12 @@ export function parseUtilityHistoricalLoadCsv(
       substation_id: readColumn(columns, columnIndexes.substation_id) || undefined,
       quality_flags: qualityFlags,
     });
+  }
+
+  if (timezoneAmbiguousRowCount > 0) {
+    warnings.push(
+      `timezone_ambiguous ${sourceUnit} timestamps (${timezoneAmbiguousRowCount.toLocaleString()} rows): confirm the source timezone before interpreting demand.`,
+    );
   }
 
   const sortedRows = sortRows(rows);

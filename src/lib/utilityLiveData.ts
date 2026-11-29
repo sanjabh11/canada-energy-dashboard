@@ -155,6 +155,9 @@ const telemetryPayloadSchema = z.object({
 const JURISDICTION_TO_PROVINCE: Record<UtilityJurisdiction, string> = {
   Ontario: 'ON',
   Alberta: 'AB',
+  // Jurisdiction-unverified inputs have no province; the empty string keeps
+  // the exhaustiveness honest instead of borrowing ON/AB behavior.
+  'Jurisdiction not specified — verify before external use': '',
 };
 
 const CSV_ALIASES = {

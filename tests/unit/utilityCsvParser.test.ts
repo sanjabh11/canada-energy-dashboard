@@ -184,6 +184,27 @@ describe('utilityCsvParser format evidence', () => {
     expect(kw.warnings.join(' ')).toContain('timezone_ambiguous');
   });
 
+  it('aggregates repeated per-row timezone warnings into one counted summary', () => {
+    const rows = ['timestamp,kwh'];
+    for (let index = 0; index < 96; index += 1) {
+      const hour = Math.floor(index / 4);
+      const minute = (index % 4) * 15;
+      rows.push(
+        `2026-07-15 ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')},15`,
+      );
+    }
+    const parsed = parseUtilityHistoricalLoadCsv(rows.join('\n'));
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows).toHaveLength(96);
+    const tzWarnings = parsed.warnings.filter((warning) => warning.includes('timezone_ambiguous'));
+    expect(tzWarnings).toHaveLength(1);
+    expect(tzWarnings[0]).toContain('(96 rows)');
+    expect(tzWarnings[0]).not.toMatch(/Row \d+:/);
+    // Row-level quality flags still carry per-row truth for internal consumers.
+    expect(parsed.rows.every((row) => row.quality_flags?.includes('timezone_ambiguous'))).toBe(true);
+  });
+
   it('blocks energy inputs with a date-time that has no clock time', () => {
     const parsed = parseUtilityHistoricalLoadCsv(
       [

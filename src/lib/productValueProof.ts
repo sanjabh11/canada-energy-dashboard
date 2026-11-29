@@ -9,7 +9,11 @@ import {
   buildUtilityGenericCsv,
   buildUtilityPlanningDescriptor,
 } from './utilityForecastProofPack';
-import { parseUtilityHistoricalLoadCsv, type ParsedUtilityCsv } from './utilityCsvParser';
+import {
+  parseUtilityHistoricalLoadCsv,
+  type ParsedUtilityCsv,
+  type UtilityCsvFormatEvidence,
+} from './utilityCsvParser';
 import type { ProofDocumentDescriptor } from './proofPack';
 import { generateUtilityLoadSampleRows } from './utilitySampleData';
 import { utilityRowsToCsv } from './utilityCsvSerializer';
@@ -18,6 +22,54 @@ export const PRODUCT_VALUE_PROOF_VERSION = 'ceip-product-value-proof-v1';
 export const PRODUCT_VALUE_SAMPLE_LABEL = 'CEIP synthetic region-neutral starter fixture';
 const REGION_NEUTRAL_SAMPLE_NOTE =
   'Region context: synthetic demo only; no Ontario or Alberta measurements are represented.';
+
+// The honest unspecified-jurisdiction label is a full sentence, which leaks
+// awkwardly into derived artifact names and canned guidance. These rewrites
+// keep every buyer-facing artifact professional without weakening the label
+// itself, which stays verbatim as the jurisdiction value everywhere.
+function sanitizeUnspecifiedJurisdictionText(text: string): string {
+  // split/join instead of replaceAll: the app tsconfig targets ES2020.
+  const rewrite = (input: string, search: string, replacement: string) =>
+    input.split(search).join(replacement);
+  let out = text;
+  out = rewrite(
+    out,
+    'jurisdiction not specified — verify before external use_utility_',
+    'unspecified-jurisdiction_utility_',
+  );
+  out = rewrite(
+    out,
+    'Jurisdiction not specified — verify before external use utility planning pack',
+    'Utility planning pack (jurisdiction not specified — verify before external use)',
+  );
+  out = rewrite(
+    out,
+    'Jurisdiction not specified — verify before external use utility benchmark appendix',
+    'Utility benchmark appendix (jurisdiction not specified — verify before external use)',
+  );
+  out = rewrite(
+    out,
+    'Jurisdiction not specified — verify before external use utility planning lane',
+    'Jurisdiction-unverified utility planning lane',
+  );
+  out = rewrite(
+    out,
+    'Use the AUC DSP data schedule for filing-oriented workflows.',
+    'Jurisdiction-specific filing exports stay disabled until a reviewer verifies the upload jurisdiction.',
+  );
+  return out;
+}
+
+function mapStringsDeep<T>(value: T, fn: (text: string) => string): T {
+  if (typeof value === 'string') return fn(value) as T;
+  if (Array.isArray(value)) return value.map((entry) => mapStringsDeep(entry, fn)) as T;
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, mapStringsDeep(entry, fn)]),
+    ) as T;
+  }
+  return value;
+}
 
 export interface ProductValueCheck {
   id: 'privacy' | 'schema' | 'formula' | 'linkage' | 'source' | 'freshness';
@@ -39,9 +91,21 @@ export interface ProductValueProof {
   reviewerChecklist: string[];
 }
 
-export function createProductValueScenario(): UtilityPlanningScenario {
+export const UNSPECIFIED_JURISDICTION_LABEL =
+  'Jurisdiction not specified — verify before external use';
+const UNSPECIFIED_FEEDER_ID = 'UNSPECIFIED-FEEDER-1';
+
+// Uploaded CSVs carry no jurisdiction signal. Labeling every upload "Ontario"
+// misinforms non-Ontario buyers in their own generated artifacts, so only an
+// IESO-format detection (Ontario's system operator export shape) earns the
+// Ontario label; every other upload is honestly jurisdiction-unverified.
+export function createProductValueScenario(
+  formatEvidence?: UtilityCsvFormatEvidence | null,
+): UtilityPlanningScenario {
+  const iesoDetected = formatEvidence === 'ieso_format_detected';
+  const feederId = iesoDetected ? 'ON-FEEDER-1' : UNSPECIFIED_FEEDER_ID;
   return {
-    jurisdiction: 'Ontario',
+    jurisdiction: iesoDetected ? 'Ontario' : UNSPECIFIED_JURISDICTION_LABEL,
     planning_horizon_years: [1, 5, 10],
     weather_case: 'median',
     annual_load_growth_pct: 1.45,
@@ -57,7 +121,7 @@ export function createProductValueScenario(): UtilityPlanningScenario {
     large_point_loads: [
       {
         name: 'Committed large point-load',
-        geography_id: 'ON-FEEDER-1',
+        geography_id: feederId,
         geography_level: 'feeder',
         mw: 0,
         load_factor_pct: 72,
@@ -66,7 +130,7 @@ export function createProductValueScenario(): UtilityPlanningScenario {
     industrial_opt_outs: [
       {
         name: 'Industrial self-supply',
-        geography_id: 'ON-FEEDER-1',
+        geography_id: feederId,
         geography_level: 'feeder',
         mw: 0,
       },
@@ -281,15 +345,16 @@ function buildProductValueForecastCsv(
   formatEvidence: ParsedUtilityCsv['format_evidence'],
   isSample: boolean,
 ): string {
-  const csv = buildUtilityGenericCsv(forecastPackage, formatEvidence);
-  if (!isSample) return csv;
+  let csv = buildUtilityGenericCsv(forecastPackage, formatEvidence);
+  if (!isSample) return sanitizeUnspecifiedJurisdictionText(csv);
 
   const regionNeutralHeader = [
     '# Jurisdiction: Region-neutral synthetic demo',
     `# ${REGION_NEUTRAL_SAMPLE_NOTE}`,
     '# Filing export: not generated for this browser-local synthetic workflow.',
   ].join('\n');
-  return csv.replace('# Jurisdiction: Ontario', regionNeutralHeader);
+  csv = csv.replace(/^# Jurisdiction: .*$/m, regionNeutralHeader);
+  return sanitizeUnspecifiedJurisdictionText(csv);
 }
 
 export function buildProductValueProof(params: {
@@ -312,7 +377,7 @@ export function buildProductValueProof(params: {
     try {
       forecastPackage = buildUtilityForecastPackage({
         rows: parsed.rows,
-        scenario: createProductValueScenario(),
+        scenario: createProductValueScenario(parsed.format_evidence),
         sourceLabel: params.sourceLabel,
         isSampleData: isSample,
         sourceKind: isSample ? 'fallback_starter' : 'uploaded_historical',
@@ -323,29 +388,36 @@ export function buildProductValueProof(params: {
     }
   }
 
-  const descriptor = forecastPackage
+  const rawDescriptor = forecastPackage
     ? makeProductValueDescriptor(
         buildUtilityPlanningDescriptor(forecastPackage, 'standard', parsed.format_evidence),
         parsed,
         isSample,
       )
     : null;
+  // No-op for IESO/Ontario packages; rewrites only artifacts of the
+  // unspecified-jurisdiction label so filenames and guidance stay professional.
+  const descriptor = rawDescriptor
+    ? mapStringsDeep(rawDescriptor, sanitizeUnspecifiedJurisdictionText)
+    : null;
   const baseBenchmarkAppendix = forecastPackage
     ? buildUtilityBenchmarkAppendixMarkdown(forecastPackage, 'standard', parsed.format_evidence)
     : null;
   const benchmarkAppendix = baseBenchmarkAppendix
-    ? [
-        isSample
-          ? baseBenchmarkAppendix.replace(
-              /^# .*$/m,
-              '# Synthetic utility benchmark appendix (region-neutral)',
-            )
-          : baseBenchmarkAppendix,
-        '',
-        '## Input unit provenance',
-        ...inputProvenanceLines(parsed).map((line) => `- ${line}`),
-        ...(isSample ? [`- ${REGION_NEUTRAL_SAMPLE_NOTE}`] : []),
-      ].join('\n')
+    ? sanitizeUnspecifiedJurisdictionText(
+        [
+          isSample
+            ? baseBenchmarkAppendix.replace(
+                /^# .*$/m,
+                '# Synthetic utility benchmark appendix (region-neutral)',
+              )
+            : baseBenchmarkAppendix,
+          '',
+          '## Input unit provenance',
+          ...inputProvenanceLines(parsed).map((line) => `- ${line}`),
+          ...(isSample ? [`- ${REGION_NEUTRAL_SAMPLE_NOTE}`] : []),
+        ].join('\n'),
+      )
     : null;
   const proof: ProductValueProof = {
     generatedAt,
@@ -373,5 +445,7 @@ export function buildProductValueProof(params: {
 }
 
 export function productValueProofJson(proof: ProductValueProof): string {
-  return buildJsonSidecar(proof);
+  // Safe on the serialized string: the rewrite patterns all require suffixes
+  // the bare jurisdiction value never has, so the verbatim label is preserved.
+  return sanitizeUnspecifiedJurisdictionText(buildJsonSidecar(proof));
 }

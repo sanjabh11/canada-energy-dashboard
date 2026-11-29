@@ -17,7 +17,11 @@ import type {
   OEB_DSP_ScenarioMatrix_Row,
 } from '../regulatoryTemplates';
 
-export type UtilityJurisdiction = 'Ontario' | 'Alberta';
+// The unspecified label is a deliberate union member: browser-local uploads
+// carry no jurisdiction signal, and the type system must not force every
+// scenario into a false Ontario/Alberta claim.
+export type UtilityJurisdiction =
+  'Ontario' | 'Alberta' | 'Jurisdiction not specified — verify before external use';
 export type UtilityInputGranularity = 'hourly' | 'monthly';
 export type UtilityTimeAxisStatus =
   'regular_hourly' | 'regular_monthly' | 'unsupported' | 'insufficient_history';

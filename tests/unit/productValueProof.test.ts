@@ -4,7 +4,33 @@ import {
   buildProductValueSampleCsv,
   PRODUCT_VALUE_SAMPLE_LABEL,
   productValueProofJson,
+  UNSPECIFIED_JURISDICTION_LABEL,
 } from '../../src/lib/productValueProof';
+
+const pad2 = (value: number) => String(value).padStart(2, '0');
+
+function buildLocalClockKwhCsv(rowCount: number): string {
+  const lines = ['timestamp,kwh'];
+  const startMs = new Date(2026, 6, 15, 14, 0).getTime();
+  for (let index = 0; index < rowCount; index += 1) {
+    const stamp = new Date(startMs + index * 15 * 60 * 1000);
+    lines.push(
+      `${stamp.getFullYear()}-${pad2(stamp.getMonth() + 1)}-${pad2(stamp.getDate())} ${pad2(stamp.getHours())}:${pad2(stamp.getMinutes())},15`,
+    );
+  }
+  return lines.join('\n');
+}
+
+function buildIesoRawCsv(hours: number): string {
+  const lines = ['Date,Hour,Market Demand,Ontario Demand'];
+  for (let index = 0; index < hours; index += 1) {
+    const day = Math.floor(index / 24) + 1;
+    lines.push(
+      `2026-01-${pad2(day)},${(index % 24) + 1},${19000 + (index % 50)},${18500 + (index % 50)}`,
+    );
+  }
+  return lines.join('\n');
+}
 
 describe('product-value proof workflow', () => {
   it('builds a browser-local sample proof without retaining raw CSV values', () => {
@@ -85,5 +111,65 @@ describe('product-value proof workflow', () => {
     expect(proof.report.direct_identifier_findings.length).toBeGreaterThan(0);
     expect(proof.report.spreadsheet_formula_findings.length).toBeGreaterThan(0);
     expect(productValueProofJson(proof)).not.toContain('owner@example.com');
+  });
+
+  it('never labels a non-sample kWh upload as Ontario and aggregates timezone warnings', () => {
+    const proof = buildProductValueProof({
+      csvText: buildLocalClockKwhCsv(1344),
+      sourceLabel: 'Uploaded CSV (browser-only)',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    expect(proof.parsed.errors).toEqual([]);
+    expect(proof.forecastPackage).not.toBeNull();
+    expect(proof.forecastPackage?.jurisdiction).toBe(UNSPECIFIED_JURISDICTION_LABEL);
+
+    // P1-1: one counted summary warning instead of 1,344 per-row lines.
+    const tzWarnings = proof.parsed.warnings.filter((warning) =>
+      warning.includes('timezone_ambiguous'),
+    );
+    expect(tzWarnings.length).toBe(1);
+    expect(tzWarnings[0]).toContain('1,344');
+    expect(tzWarnings[0]).not.toMatch(/Row \d+:/);
+
+    // P0-1: zero Ontario jurisdiction leakage in every buyer-facing artifact.
+    const sidecar = productValueProofJson(proof);
+    const descriptorText = JSON.stringify(proof.descriptor);
+    for (const artifact of [proof.forecastCsv ?? '', proof.benchmarkAppendix ?? '', sidecar, descriptorText]) {
+      expect(artifact).not.toContain('Jurisdiction: Ontario');
+      expect(artifact).not.toContain('"jurisdiction": "Ontario"');
+      expect(artifact).not.toContain('ON-FEEDER-1');
+    }
+    expect(sidecar).toContain(UNSPECIFIED_JURISDICTION_LABEL);
+    expect(proof.forecastCsv).toContain('not specified');
+    expect(descriptorText).toContain(UNSPECIFIED_JURISDICTION_LABEL);
+  });
+
+  it('keeps IESO-format uploads honestly labeled as Ontario', () => {
+    const proof = buildProductValueProof({
+      csvText: buildIesoRawCsv(24 * 30),
+      sourceLabel: 'Uploaded CSV (browser-only)',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    expect(proof.parsed.format_evidence).toBe('ieso_format_detected');
+    expect(proof.forecastPackage).not.toBeNull();
+    expect(proof.forecastPackage?.jurisdiction).toBe('Ontario');
+    expect(proof.forecastCsv).toContain('# Jurisdiction: Ontario');
+    expect(productValueProofJson(proof)).toContain('"jurisdiction": "Ontario"');
+  });
+
+  it('keeps the sample path region-neutral', () => {
+    const proof = buildProductValueProof({
+      csvText: buildProductValueSampleCsv(),
+      sourceLabel: PRODUCT_VALUE_SAMPLE_LABEL,
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    expect(proof.forecastPackage).not.toBeNull();
+    expect(proof.forecastCsv).toContain('# Jurisdiction: Region-neutral synthetic demo');
+    expect(proof.forecastCsv).not.toContain('# Jurisdiction: Ontario');
+    expect(productValueProofJson(proof)).toContain('Region-neutral synthetic demo');
+    expect(productValueProofJson(proof)).not.toContain('"jurisdiction": "Ontario"');
   });
 });
