@@ -52,7 +52,7 @@ successful. This close-out is documentation-only and does not alter that
 source tree. The CI evidence artifact is `15198951244` with digest
 `sha256:d997617bbaea55d8c6eb570bbe4e725f56cc675e327f1a734a46fc1d2170fb8d`.
 
-The verified static Wave-1 preview is the immutable Netlify deploy permalink
+The verified static Wave-1 preview is the immutable Netlify deploy permalink [`https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app`](https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app) (built from the wave-1 correction tree with synthetic public configuration and edge fetching disabled; verified 2026-11-29 with a 1,344-row kWh upload: 2-page Ontario-free PDF, zero POSTs, zero CSV egress). HARD CODE FREEZE RESTORED. Prior permalink
 [`https://6b0982df048fabcdc3dce75e--canada-energy.netlify.app`](https://6b0982df048fabcdc3dce75e--canada-energy.netlify.app)
 (deploy `6b0982df048fabcdc3dce75e`), built from a clean worktree at the exact
 `bfe73fd` tree with synthetic public configuration and edge fetching disabled.
