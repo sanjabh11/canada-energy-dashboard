@@ -159,6 +159,60 @@ describe('product-value proof workflow', () => {
     expect(productValueProofJson(proof)).toContain('"jurisdiction": "Ontario"');
   });
 
+  it('uses UNSPECIFIED-FEEDER-1 in non-IESO scenarios and ON-FEEDER-1 for IESO', () => {
+    const generic = buildProductValueProof({
+      csvText: buildLocalClockKwhCsv(96),
+      sourceLabel: 'Uploaded CSV (browser-only)',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+    expect(generic.forecastPackage?.scenario.large_point_loads?.[0]?.geography_id).toBe(
+      'UNSPECIFIED-FEEDER-1',
+    );
+    expect(generic.forecastPackage?.scenario.industrial_opt_outs?.[0]?.geography_id).toBe(
+      'UNSPECIFIED-FEEDER-1',
+    );
+
+    const ieso = buildProductValueProof({
+      csvText: buildIesoRawCsv(24 * 30),
+      sourceLabel: 'Uploaded CSV (browser-only)',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+    expect(ieso.forecastPackage?.scenario.large_point_loads?.[0]?.geography_id).toBe('ON-FEEDER-1');
+    expect(ieso.forecastPackage?.scenario.industrial_opt_outs?.[0]?.geography_id).toBe(
+      'ON-FEEDER-1',
+    );
+  });
+
+  it('keeps the benchmark appendix identity in sanitized non-IESO artifacts', () => {
+    const proof = buildProductValueProof({
+      csvText: buildLocalClockKwhCsv(96),
+      sourceLabel: 'Uploaded CSV (browser-only)',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    });
+
+    // Regression: the benchmark appendix must not be mislabeled as a planning pack.
+    expect(proof.benchmarkAppendix).toContain(
+      'Utility benchmark appendix (jurisdiction not specified',
+    );
+    expect(proof.benchmarkAppendix).not.toContain('Utility planning pack');
+    expect(proof.benchmarkAppendix).not.toContain(
+      `${UNSPECIFIED_JURISDICTION_LABEL} utility benchmark appendix`,
+    );
+
+    // The planning pack descriptor title carries its own correct rewrite.
+    expect(proof.descriptor?.title).toContain('Utility planning pack (jurisdiction not specified');
+
+    // The 'utility planning lane' assumption sentence is rewritten in narrative artifacts.
+    expect(proof.forecastCsv).toContain('Jurisdiction-unverified utility planning lane');
+    expect(proof.forecastCsv).not.toContain(`${UNSPECIFIED_JURISDICTION_LABEL} utility planning lane`);
+    expect(proof.benchmarkAppendix).toContain('Jurisdiction-unverified utility planning lane');
+
+    // The bare JSON jurisdiction value survives verbatim — only suffixed phrases are rewritten.
+    const sidecar = productValueProofJson(proof);
+    expect(sidecar).toContain(`"jurisdiction": "${UNSPECIFIED_JURISDICTION_LABEL}"`);
+    expect(sidecar).not.toContain(`${UNSPECIFIED_JURISDICTION_LABEL} utility planning pack`);
+  });
+
   it('keeps the sample path region-neutral', () => {
     const proof = buildProductValueProof({
       csvText: buildProductValueSampleCsv(),

@@ -16,6 +16,7 @@ import {
   type UtilityJurisdiction,
   type UtilityQualityFlag,
 } from './utilityForecasting';
+import { UNSPECIFIED_UTILITY_JURISDICTION } from './types/utilityForecasting';
 
 export type UtilityBatchSourceSystem =
   | 'ami_mdm'
@@ -124,7 +125,9 @@ export interface GreenButtonParseResult {
 
 export interface UtilityTelemetrySnapshot {
   observed_at: string;
-  jurisdiction: UtilityJurisdiction;
+  // Telemetry is intentionally narrower than UtilityJurisdiction: an unspecified
+  // jurisdiction cannot produce verified telemetry, so it is excluded at the type level.
+  jurisdiction: Exclude<UtilityJurisdiction, typeof UNSPECIFIED_UTILITY_JURISDICTION>;
   geography_level: UtilityGeographyLevel;
   geography_id: string;
   feeder_id?: string | null;
@@ -157,8 +160,23 @@ const JURISDICTION_TO_PROVINCE: Record<UtilityJurisdiction, string> = {
   Alberta: 'AB',
   // Jurisdiction-unverified inputs have no province; the empty string keeps
   // the exhaustiveness honest instead of borrowing ON/AB behavior.
-  'Jurisdiction not specified — verify before external use': '',
+  [UNSPECIFIED_UTILITY_JURISDICTION]: '',
 };
+
+// Ontario/Alberta have verified default weather zones. Unspecified jurisdiction
+// has no honest zone — returning undefined keeps the row truthful instead of
+// silently inheriting the Alberta ('central') default.
+function defaultWeatherZoneFor(jurisdiction: UtilityJurisdiction): string | undefined {
+  if (jurisdiction === 'Ontario') return 'south';
+  if (jurisdiction === 'Alberta') return 'central';
+  return undefined;
+}
+
+function greenButtonFallbackGeographyId(jurisdiction: UtilityJurisdiction): string {
+  if (jurisdiction === 'Ontario') return 'ON-GREEN-BUTTON-1';
+  if (jurisdiction === 'Alberta') return 'AB-GREEN-BUTTON-1';
+  return 'UNSPECIFIED-GREEN-BUTTON-1';
+}
 
 const CSV_ALIASES = {
   timestamp: ['timestamp', 'datetime', 'date_time', 'interval_start', 'date'],
@@ -181,6 +199,11 @@ const CSV_ALIASES = {
 export function buildStarterUtilityBatchSnapshot(
   jurisdiction: UtilityJurisdiction,
 ): UtilityBatchSnapshot {
+  if (jurisdiction === UNSPECIFIED_UTILITY_JURISDICTION) {
+    throw new Error(
+      'buildStarterUtilityBatchSnapshot requires a verified Ontario or Alberta jurisdiction; unspecified inputs have no honest starter rows.',
+    );
+  }
   const records = generateUtilityLoadSampleRows(jurisdiction, 'hourly')
     .slice(0, 24 * 14)
     .map((row) => ({
@@ -215,7 +238,7 @@ export function normalizeUtilityBatchSnapshot(
     customer_class: record.customer_class,
     demand_mw: record.demand_mw,
     temperature_c: record.temperature_c ?? null,
-    weather_zone: snapshot.jurisdiction === 'Ontario' ? 'south' : 'central',
+    weather_zone: defaultWeatherZoneFor(snapshot.jurisdiction),
     net_load_mw: record.net_load_mw ?? null,
     gross_load_mw: record.gross_load_mw ?? null,
     customer_count: record.customer_count ?? null,
@@ -238,7 +261,7 @@ export function parseUtilitySystemBatchCsv(
   return {
     rows: parsed.rows.map((row) => ({
       ...row,
-      weather_zone: row.weather_zone ?? (jurisdiction === 'Ontario' ? 'south' : 'central'),
+      weather_zone: row.weather_zone ?? defaultWeatherZoneFor(jurisdiction),
       source_system: row.source_system ?? sourceSystem,
     })),
     errors: parsed.errors,
@@ -312,8 +335,7 @@ export function parseUtilitySettlementCsv(
       customer_class: readColumn(columns, columnIndexes.customer_class) || 'mixed',
       demand_mw: demandMw,
       weather_zone:
-        readColumn(columns, columnIndexes.weather_zone) ||
-        (jurisdiction === 'Ontario' ? 'south' : 'central'),
+        readColumn(columns, columnIndexes.weather_zone) || defaultWeatherZoneFor(jurisdiction),
       temperature_c: parseOptionalNumeric(readColumn(columns, columnIndexes.temperature_c)),
       net_load_mw: parseOptionalNumeric(readColumn(columns, columnIndexes.net_load_mw)),
       gross_load_mw: parseOptionalNumeric(readColumn(columns, columnIndexes.gross_load_mw)),
@@ -392,8 +414,7 @@ export function parseGreenButtonXml(
     usagePointEntries.find((entry) => entry.usagePointId)?.usagePointId ??
     readXmlTag(xml, 'mRID') ??
     readXmlTag(xml, 'UsagePoint');
-  const geographyId =
-    usagePointId ?? (jurisdiction === 'Ontario' ? 'ON-GREEN-BUTTON-1' : 'AB-GREEN-BUTTON-1');
+  const geographyId = usagePointId ?? greenButtonFallbackGeographyId(jurisdiction);
   const customerClass = options.customerClass ?? 'mixed';
   const rows: UtilityHistoricalLoadRow[] = [];
   let skippedIntervalCount = 0;
@@ -467,7 +488,7 @@ export function parseGreenButtonXml(
           readingType.powerMultiplier,
           readingType.uom,
         ),
-        weather_zone: jurisdiction === 'Ontario' ? 'south' : 'central',
+        weather_zone: defaultWeatherZoneFor(jurisdiction),
         source_system: 'green_button_cmd',
         quality_flags: Array.from(qualityFlags),
       });
@@ -685,13 +706,16 @@ export async function fetchUtilityPublicContext(
   const liveSurfaces: LiveSurfaceContract[] = [];
   let weatherObservation: WeatherObservation | null = null;
 
-  try {
-    weatherObservation = await fetchWeatherForProvince(JURISDICTION_TO_PROVINCE[jurisdiction], {
-      preferredSource: 'environment_canada',
-      fallbackEnabled: true,
-    });
-  } catch {
-    weatherObservation = null;
+  const hasVerifiedProvince = JURISDICTION_TO_PROVINCE[jurisdiction] !== '';
+  if (hasVerifiedProvince) {
+    try {
+      weatherObservation = await fetchWeatherForProvince(JURISDICTION_TO_PROVINCE[jurisdiction], {
+        preferredSource: 'environment_canada',
+        fallbackEnabled: true,
+      });
+    } catch {
+      weatherObservation = null;
+    }
   }
 
   liveSurfaces.push(
@@ -735,7 +759,7 @@ export async function fetchUtilityPublicContext(
         notes: 'Alberta market context for BYOP, large-load, and affordability planning.',
       }),
     );
-  } else {
+  } else if (jurisdiction === 'Ontario') {
     liveSurfaces.push(
       buildLiveSurfaceContract({
         source: 'IESO public context adapter',
@@ -747,6 +771,22 @@ export async function fetchUtilityPublicContext(
         assumptionPackVersion: UTILITY_ASSUMPTION_PACK_VERSION,
         notes:
           'Ontario market context adapter will be promoted after a browser-safe IESO source path is wired.',
+      }),
+    );
+  } else {
+    // Unspecified jurisdiction: no honest market adapter exists — record the gap
+    // explicitly instead of inheriting Ontario- or Alberta-shaped context.
+    liveSurfaces.push(
+      buildLiveSurfaceContract({
+        source: 'No market context adapter',
+        observedAt: null,
+        isFallback: true,
+        qualityFlags: ['jurisdiction_unverified_no_market_context'],
+        sourceKind: 'public_enrichment',
+        staleAfterHours: 6,
+        assumptionPackVersion: UTILITY_ASSUMPTION_PACK_VERSION,
+        notes:
+          'Jurisdiction is not verified, so no provincial market context is attached. Verify the jurisdiction before interpreting market-facing outputs.',
       }),
     );
   }

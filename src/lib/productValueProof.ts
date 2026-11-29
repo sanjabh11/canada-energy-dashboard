@@ -14,6 +14,7 @@ import {
   type ParsedUtilityCsv,
   type UtilityCsvFormatEvidence,
 } from './utilityCsvParser';
+import { UNSPECIFIED_UTILITY_JURISDICTION } from './types/utilityForecasting';
 import type { ProofDocumentDescriptor } from './proofPack';
 import { generateUtilityLoadSampleRows } from './utilitySampleData';
 import { utilityRowsToCsv } from './utilityCsvSerializer';
@@ -91,8 +92,8 @@ export interface ProductValueProof {
   reviewerChecklist: string[];
 }
 
-export const UNSPECIFIED_JURISDICTION_LABEL =
-  'Jurisdiction not specified — verify before external use';
+// Alias of the canonical types-module constant: one source of truth for the literal.
+export const UNSPECIFIED_JURISDICTION_LABEL = UNSPECIFIED_UTILITY_JURISDICTION;
 const UNSPECIFIED_FEEDER_ID = 'UNSPECIFIED-FEEDER-1';
 
 // Uploaded CSVs carry no jurisdiction signal. Labeling every upload "Ontario"

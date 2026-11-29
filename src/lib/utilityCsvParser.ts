@@ -348,6 +348,14 @@ export function parseUtilityHistoricalLoadCsv(
     });
   }
 
+  // Emitted here — before the interval-inference and row-error early returns —
+  // so a counted timezone warning survives even when the upload is rejected.
+  if (timezoneAmbiguousRowCount > 0) {
+    warnings.push(
+      `timezone_ambiguous ${sourceUnit} timestamps (${timezoneAmbiguousRowCount.toLocaleString()} rows): confirm the source timezone before interpreting demand.`,
+    );
+  }
+
   const timestampsBySeries = new Map<string, number[]>();
   for (const pending of pendingRows) {
     const timestamps = timestampsBySeries.get(pending.seriesKey) ?? [];
@@ -422,12 +430,6 @@ export function parseUtilityHistoricalLoadCsv(
       substation_id: readColumn(columns, columnIndexes.substation_id) || undefined,
       quality_flags: qualityFlags,
     });
-  }
-
-  if (timezoneAmbiguousRowCount > 0) {
-    warnings.push(
-      `timezone_ambiguous ${sourceUnit} timestamps (${timezoneAmbiguousRowCount.toLocaleString()} rows): confirm the source timezone before interpreting demand.`,
-    );
   }
 
   const sortedRows = sortRows(rows);

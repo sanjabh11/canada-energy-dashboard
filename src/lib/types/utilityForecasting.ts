@@ -19,9 +19,12 @@ import type {
 
 // The unspecified label is a deliberate union member: browser-local uploads
 // carry no jurisdiction signal, and the type system must not force every
-// scenario into a false Ontario/Alberta claim.
-export type UtilityJurisdiction =
-  'Ontario' | 'Alberta' | 'Jurisdiction not specified — verify before external use';
+// scenario into a false Ontario/Alberta claim. The constant is the single
+// source of truth for the literal so type positions and runtime comparisons
+// cannot drift apart.
+export const UNSPECIFIED_UTILITY_JURISDICTION =
+  'Jurisdiction not specified — verify before external use' as const;
+export type UtilityJurisdiction = 'Ontario' | 'Alberta' | typeof UNSPECIFIED_UTILITY_JURISDICTION;
 export type UtilityInputGranularity = 'hourly' | 'monthly';
 export type UtilityTimeAxisStatus =
   'regular_hourly' | 'regular_monthly' | 'unsupported' | 'insufficient_history';

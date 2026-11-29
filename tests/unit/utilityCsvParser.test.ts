@@ -286,6 +286,41 @@ describe('utilityCsvParser format evidence', () => {
     expect(parsed.rows.every((row) => row.quality_flags?.includes('timezone_ambiguous'))).toBe(true);
   });
 
+  it('retains the counted timezone warning when intervals are irregular', () => {
+    const parsed = parseUtilityHistoricalLoadCsv(
+      [
+        'timestamp,kwh',
+        '2026-07-15 14:00,15',
+        '2026-07-15 14:15,15',
+        '2026-07-15 14:45,15',
+      ].join('\n'),
+    );
+
+    expect(parsed.errors.some((error) => error.includes('irregular'))).toBe(true);
+    expect(parsed.rows).toEqual([]);
+    const tzWarnings = parsed.warnings.filter((warning) => warning.includes('timezone_ambiguous'));
+    expect(tzWarnings.length).toBe(1);
+    expect(tzWarnings[0]).toContain('(3 rows)');
+  });
+
+  it('retains the counted timezone warning when some rows are invalid', () => {
+    const parsed = parseUtilityHistoricalLoadCsv(
+      [
+        'timestamp,kwh',
+        '2026-07-15 14:00,15',
+        '2026-07-15 14:15,-5',
+        '2026-07-15 14:30,15',
+      ].join('\n'),
+    );
+
+    expect(parsed.errors.length).toBeGreaterThan(0);
+    expect(parsed.rows).toEqual([]);
+    const tzWarnings = parsed.warnings.filter((warning) => warning.includes('timezone_ambiguous'));
+    expect(tzWarnings.length).toBe(1);
+    // Only the two valid rows are counted — invalid rows error out before counting.
+    expect(tzWarnings[0]).toContain('(2 rows)');
+  });
+
   it('rejects uploads above the byte cap without returning partial rows', () => {
     const parsed = parseUtilityHistoricalLoadCsv('x'.repeat(MAX_UTILITY_CSV_BYTES + 1));
 
