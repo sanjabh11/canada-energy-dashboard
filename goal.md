@@ -54,14 +54,16 @@ successful. This close-out is documentation-only and does not alter that
 source tree. The CI evidence artifact is `15198951244` with digest
 `sha256:d997617bbaea55d8c6eb570bbe4e725f56cc675e327f1a734a46fc1d2170fb8d`.
 
-The verified static Wave-1 preview is the immutable Netlify deploy permalink [`https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app`](https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app) (built from the wave-1 correction tree with synthetic public configuration and edge fetching disabled; verified 2026-11-29 with a 1,344-row kWh upload: 2-page Ontario-free PDF, zero POSTs, zero CSV egress). HARD CODE FREEZE RESTORED. Prior permalink
+The verified static Wave-1 preview is the immutable Netlify deploy permalink [`https://6b0c0c8052266127585c2349--canada-energy.netlify.app`](https://6b0c0c8052266127585c2349--canada-energy.netlify.app) (built from the review-hardening tree `b81c4df622c669b0d6d5040c2725317fc5df2243` with synthetic public configuration and edge fetching disabled; verified 2026-11-29 with a 1,344-row 15-minute local-clock `kWh` upload including `2026-07-15 14:00`: HTTP 200, zero console/page errors, zero POSTs, zero CSV egress, valid `%PDF-` export of 13,328 bytes in 2 pages with zero `Jurisdiction: Ontario` labels, one `not specified` jurisdiction label, and exactly one aggregated `timezone_ambiguous kwh timestamps (1,344 rows)` warning; PDF SHA-256 `63693fe42087d89ffb3bb30154eb86e58a5171a6e0c7e20bf880ae8cf5d89d6a`). HARD CODE FREEZE RESTORED. Prior permalink
+[`https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app`](https://6b0bf9e5331d9a2648afd5be--canada-energy.netlify.app)
+(wave-1 correction tree, superseded by the review-hardening tree), and the earlier
 [`https://6b0982df048fabcdc3dce75e--canada-energy.netlify.app`](https://6b0982df048fabcdc3dce75e--canada-energy.netlify.app)
 (deploy `6b0982df048fabcdc3dce75e`), built from a clean worktree at the exact
 `bfe73fd` tree with synthetic public configuration and edge fetching disabled.
 It is not a Supabase, Whop, production, or hosted-function deployment. The
 earlier draft `6b0981c326c9bc6b1c863b16` is superseded and must not be used.
 
-Live Chromium verification on the immutable permalink passed all five buyer-
+Live Chromium verification on the prior immutable permalink (`6b0bf9e5331d9a2648afd5be`) passed all five buyer-
 readiness checks: homepage HTTP 200 with zero console and uncaught errors;
 the region-neutral sample and a five-row 15-minute local-clock `kWh` CSV
 completed the three steps, showed `timezone_ambiguous` without raw-row
