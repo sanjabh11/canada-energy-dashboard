@@ -2,8 +2,8 @@
 
 ## Authoritative update — 2026-11-27 (Product-Value Sprint)
 
-**bound HEAD `7d2c549de8eafa8e456526b2cbe5fa94e95fda13` — CI run
-> `45996032177`**
+**bound HEAD `6f8cd66571eb199ad589c9959722eb808f46e7ea` — CI run
+> `46245153904`**
 
 The source correction is verified by exact-head run `45996032177`: `lint-typecheck`, `test`, and `build-and-smoke` concluded `success`; `evidence-binding` is the designed stale-document failure pending this docs-only rebind. GitHub artifact `15196807837` has digest `sha256:bad759475d931772a417185ab09c0a1f4624986b094b9c17f12c113061f73c95`; the coverage artifact is `15195708073` with digest `sha256:5eb38fc7e091446156e51ffd2724c87b24f540a3b51e5288b5b23dbbe51f2b4c`. The run completed the build, all configured browser/a11y/manual-assist steps, completeness check and artifact upload. The earlier code run `45984013531`, docs inventory correction `45988106846`, and corrective-copy failure `45995260412` remain retained as historical receipts. These results establish repository/CI proof only; replacement-project staging, owner approvals, manual WCAG, deployed performance and buyer validation remain STOP. The dirty local overlay is not part of this CI receipt.
 

@@ -20,6 +20,14 @@ or buyer evidence.
   `sha256:5eb38fc7e091446156e51ffd2724c87b24f540a3b51e5288b5b23dbbe51f2b4c`.
 - The PR run did not produce a Netlify Deploy Preview.
 
+
+## Wave-1 pre-send correction rebind — 2026-11-29
+
+- Bound source: `6f8cd66571eb199ad589c9959722eb808f46e7ea` on `codex/product-value-spine-2026-11-27` (`fix(product-value): honest jurisdiction labels and counted timezone warnings`).
+- Exact-head CI run: [46245153904](https://github.com/sanjabh11/canada-energy-dashboard/actions/runs/46245153904); `lint-typecheck`, `test`, `build-and-smoke` concluded `success`; `evidence-binding` concluded `success` under the self-binding head exemption.
+- Correction scope: non-sample uploads are no longer mislabeled `Jurisdiction: Ontario`/`ON-FEEDER-1` (IESO-format detection keeps honest Ontario attribution; all other uploads read `Jurisdiction not specified — verify before external use`); repeated per-row `timezone_ambiguous` parser warnings aggregate into one counted summary line.
+- Historical binding `7d2c549de8eafa8e456526b2cbe5fa94e95fda13` / run `45996032177` retained as the prior receipt.
+
 ### Historical receipts retained
 
 - Code commit `5f26fa9cc1d877cfb19be900be8aaa4e55fc9b47` / run

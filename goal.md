@@ -6,8 +6,8 @@
 
 **Sprint branch:** `codex/product-value-spine-2026-11-27`
 
-**bound HEAD `7d2c549de8eafa8e456526b2cbe5fa94e95fda13` — CI run
-> `45996032177`**
+**bound HEAD `6f8cd66571eb199ad589c9959722eb808f46e7ea` — CI run
+> `46245153904`**
 
 **Proof layer:** local implementation plus exact-head CI verification of the
 three source jobs. `lint-typecheck`, `test`, and `build-and-smoke` concluded
